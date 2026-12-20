@@ -1,0 +1,65 @@
+name: 问题反馈
+description: 报告 bug 或其他不正常的表现
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前先看一下 README 的「兼容性」：目前只在 Windows 11 (26300) / i9-14900HX（32 逻辑核）/ 16 GB / RTX 5060 Laptop / 2560×1600 @ 150% / 单屏上实测过，其他组合都没测过，不保证能用。
+  - type: textarea
+    id: what
+    attributes:
+      label: 出了什么问题
+      description: 看到什么不对的现象？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 怎么复现
+      description: 写下操作步骤；如果是一直存在的，说说当时在做什么也行。
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: CPU 和显卡
+      placeholder: 例如 i9-14900HX / RTX 5060 Laptop
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows 版本
+      description: 可以运行 winver 查看版本号。
+      placeholder: 例如 Windows 11 26300
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: PawnIO 和运行权限
+      description: 是否安装了 PawnIO、组件是否以管理员身份运行？CPU 温度相关问题请务必填写。
+      placeholder: 例如 PawnIO 2.2.0，管理员运行；或没装 PawnIO，普通权限运行
+    validations:
+      required: false
+  - type: textarea
+    id: dump
+    attributes:
+      label: --dump 输出（可选）
+      description: 有的话可以跑下面这条命令，把 dump.txt 的内容贴在这里：
+      placeholder: |
+        .\dist\WinMemoryCPUTempWidget.exe --dump > dump.txt
+        Get-Content dump.txt
+    validations:
+      required: false
+  - type: textarea
+    id: other
+    attributes:
+      label: 其他（可选）
+      description: 截图、相关设置，想到什么写什么。
+    validations:
+      required: false

@@ -27,12 +27,34 @@ if ($existing.Count -eq 0) {
 
 if ($RemoveFiles) {
     $installDir = Join-Path $env:ProgramFiles 'WinMemoryCPUTempWidget'
+    $installExe = Join-Path $installDir 'WinMemoryCPUTempWidget.exe'
+    # Only stop processes running the installed executable; a widget started from dist\ or a
+    # debug build is left alone.
+    $runningInstalled = @(Get-CimInstance Win32_Process -Filter "Name='WinMemoryCPUTempWidget.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.ExecutablePath -and ($_.ExecutablePath -ieq $installExe) })
+    foreach ($proc in $runningInstalled) {
+        try {
+            Stop-Process -Id $proc.ProcessId -Force -ErrorAction Stop
+            Write-Host "Stopped installed widget (PID $($proc.ProcessId))."
+        } catch {
+            Write-Warning "Could not stop process $($proc.ProcessId): $($_.Exception.Message)"
+        }
+    }
+    if ($runningInstalled.Count -gt 0) {
+        for ($i = 0; $i -lt 20; $i++) {
+            $stillRunning = @(Get-CimInstance Win32_Process -Filter "Name='WinMemoryCPUTempWidget.exe'" -ErrorAction SilentlyContinue |
+                Where-Object { $_.ExecutablePath -and ($_.ExecutablePath -ieq $installExe) })
+            if ($stillRunning.Count -eq 0) { break }
+            Start-Sleep -Milliseconds 150
+        }
+    }
+
     if (Test-Path -LiteralPath $installDir) {
         try {
             Remove-Item -LiteralPath $installDir -Recurse -Force -ErrorAction Stop
             Write-Host "Removed $installDir."
         } catch {
-            Write-Warning "Could not remove '$installDir': $($_.Exception.Message). Quit the running widget from its right-click menu and try again."
+            Write-Warning "Could not remove '$installDir': $($_.Exception.Message). Quit the running widget and try again."
         }
     }
     # Clean up the extraction folder left by older self-extracting single-file builds.
@@ -40,6 +62,7 @@ if ($RemoveFiles) {
     if (Test-Path -LiteralPath $legacyExtract) {
         Remove-Item -LiteralPath $legacyExtract -Recurse -Force -ErrorAction SilentlyContinue
     }
+    Write-Host 'A widget started from outside the install directory (for example dist\ or a debug build) is not touched.'
+} else {
+    Write-Host 'A running widget is not stopped; quit it from its right-click menu.'
 }
-
-Write-Host 'A running widget is not stopped; quit it from its right-click menu.'

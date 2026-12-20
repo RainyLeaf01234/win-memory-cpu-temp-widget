@@ -15,6 +15,7 @@
     <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
     <AssemblyName>WinMemoryCPUTempWidget</AssemblyName>
     <RootNamespace>WinMemoryCPUTempWidget</RootNamespace>
+    <Version>1.0.0</Version>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
