@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WinMemoryCPUTempWidget/WinMemoryCPUTempWidget.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WinMemoryCPUTempWidget.Tests/WinMemoryCPUTempWidget.Tests.csproj" />
+  </Folder>
+</Solution>
