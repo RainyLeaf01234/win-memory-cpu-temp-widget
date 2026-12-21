@@ -26,6 +26,17 @@ public class SparklineTests
     }
 
     [Fact]
+    public void TemperatureMinSpan_Is25C()
+    {
+        const double minSpan = WinMemoryCPUTempWidget.Rendering.CardRenderer.TemperatureMinSpan;
+        Assert.Equal(25.0, minSpan);
+        // [50, 60] → [49, 61], span 12 < 25 → pad 6.5 each side → [42.5, 67.5].
+        Assert.Equal((42.5, 67.5), Sparkline.DynamicRange(new[] { 50.0, 60.0 }, minSpan));
+        // [40, 70] → [39, 71], span 32 > 25 → only the ±1 headroom.
+        Assert.Equal((39.0, 71.0), Sparkline.DynamicRange(new[] { 40.0, 70.0 }, minSpan));
+    }
+
+    [Fact]
     public void DynamicRange_Empty_ReturnsDefault30To40()
     {
         var range = Sparkline.DynamicRange(Array.Empty<double>());

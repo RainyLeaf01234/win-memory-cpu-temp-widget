@@ -123,7 +123,7 @@
 - 层级：默认通过 `HWND_BOTTOM` 与 `WM_WINDOWPOSCHANGING` 保持在其他普通窗口之下、壁纸之上；右键勾选「始终置顶」改成 `HWND_TOPMOST`，取消后回到置底。右键菜单打开期间用低级鼠标钩子，让非激活窗口上的菜单也能被外部点击关闭并吞掉那次点击。
 - 屏幕 / 系统事件：贴主屏工作区右上角（16 逻辑像素边距）；处理 `WM_DPICHANGED`、`WM_DISPLAYCHANGE`、`WM_SETTINGCHANGE`（`SPI_SETWORKAREA`）后重新计算缩放并贴回右上角；用 `WTSRegisterSessionNotification` 监听锁屏 / 解锁，用 `WM_POWERBROADCAST` 监听睡眠 / 唤醒；锁屏或睡眠任一状态都暂停 1 Hz 采样，两者都解除后清空历史并立即采样。
 - 单实例：命名互斥体 `Local\WinMemoryCPUTempWidget.SingleInstance`；已提权的新实例会枚举同会话同名进程，请旧实例正常退出后接管，避免登录任务启动的高权限实例被低权限实例挡住而只剩 `--°C`。
-- 显示：温度只显示 °C（四舍五入到整数）；「GB」其实是 GiB（1024³ 字节）；内存 / 显存已用值保留一位小数，总量是整数 GB 时不带小数；百分比四舍五入到整数。趋势图 60 个样本、每秒 1 点：内存 / 显存纵轴固定 0–100%，温度纵轴动态（窗口宽度至少 10°C，默认 30–40°C，上下各留 1°C 余量）。界面固定深色毛玻璃白字，不随系统深浅色变化。
+- 显示：温度只显示 °C（四舍五入到整数）；「GB」其实是 GiB（1024³ 字节）；内存 / 显存已用值保留一位小数，总量是整数 GB 时不带小数；百分比四舍五入到整数。趋势图 60 个样本、每秒 1 点：内存 / 显存纵轴固定 0–100%，温度纵轴动态（窗口宽度至少 25°C，默认 30–40°C，上下各留 1°C 余量）。界面固定深色毛玻璃白字，不随系统深浅色变化。
 - 发布版：`PublishSingleFile=true` 把托管程序集打进单个 exe；`IncludeNativeLibrariesForSelfExtract=false` 让 .NET 本机库留在 exe 同目录随目录分发，默认运行时不向 `%TEMP%` 解压任何文件；`PublishTrimmed=false`（LibreHardwareMonitor 依赖反射）。安装脚本把整个发布目录复制到 Program Files 并收紧 ACL。
 - 发版：改 `src/WinMemoryCPUTempWidget/WinMemoryCPUTempWidget.csproj` 里的 `<Version>`，跑 `./package.ps1` 会生成 `build/WinMemoryCPUTempWidget-<版本>-win-x64.zip`（里面是 `dist/` 发布目录、`scripts/install.ps1`、`scripts/uninstall.ps1` 和 `install-prebuilt.ps1`），传到 Release 就行。
 - CI：仓库带 GitHub Actions（windows-latest runner + .NET 10 SDK），推代码、打 tag 会自动跑 `./test.ps1` 和 `./package.ps1`，构建出的 zip 在 Actions 的 artifact 里也能下。

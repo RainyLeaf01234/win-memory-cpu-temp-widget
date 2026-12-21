@@ -47,6 +47,8 @@ public sealed class CardRenderer : IDisposable
     private const int SparklineCapacity = 60;
     private const double DefaultTempLower = 30.0;
     private const double DefaultTempUpper = 40.0;
+    // Wider than the 10-degree reference minimum: idle hottest-core readings jitter several degrees per second.
+    internal const double TemperatureMinSpan = 25.0;
 
     private const string FallbackMemoryValue = "-- / -- GB";
     private const string FallbackPercent = "--%";
@@ -423,7 +425,7 @@ public sealed class CardRenderer : IDisposable
     {
         try
         {
-            (double lower, double upper) = Sparkline.DynamicRange(validTemperatures);
+            (double lower, double upper) = Sparkline.DynamicRange(validTemperatures, TemperatureMinSpan);
             if (double.IsFinite(lower) && double.IsFinite(upper) && upper > lower)
                 return (lower, upper);
         }
