@@ -29,7 +29,7 @@ Click the card and it flips to black-on-white for 3 seconds, then switches back:
 
 There are two ways to install — pick one.
 
-Prebuilt (no .NET SDK needed): download `WinMemoryCPUTempWidget-1.0.0-win-x64.zip` from [Releases](https://github.com/RainyLeaf01234/win-memory-cpu-temp-widget/releases), unzip it, then run inside the folder from an **elevated PowerShell** (Run as administrator):
+Prebuilt (no .NET SDK needed): download `WinMemoryCPUTempWidget-1.0.1-win-x64.zip` from [Releases](https://github.com/RainyLeaf01234/win-memory-cpu-temp-widget/releases), unzip it, then run inside the folder from an **elevated PowerShell** (Run as administrator):
 
     powershell -ExecutionPolicy Bypass -File .\install-prebuilt.ps1
 

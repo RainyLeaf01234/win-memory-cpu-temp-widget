@@ -29,7 +29,7 @@
 
 两种装法，挑一个：
 
-预编译版（不用装 .NET SDK）：去 [Releases](https://github.com/RainyLeaf01234/win-memory-cpu-temp-widget/releases) 下载 `WinMemoryCPUTempWidget-1.0.0-win-x64.zip`，解压后进目录，在**管理员 PowerShell** 里运行：
+预编译版（不用装 .NET SDK）：去 [Releases](https://github.com/RainyLeaf01234/win-memory-cpu-temp-widget/releases) 下载 `WinMemoryCPUTempWidget-1.0.1-win-x64.zip`，解压后进目录，在**管理员 PowerShell** 里运行：
 
     powershell -ExecutionPolicy Bypass -File .\install-prebuilt.ps1
 
