@@ -74,48 +74,66 @@ internal static class Program
             return false;
         }
 
-        var targets = new HashSet<uint>();
-        try
+        // Re-enumerate while waiting: the old instance may still be creating its window when we
+        // start, and its shutdown can take a few seconds (sampling-thread join, driver close).
+        // Giving up early would leave the lower-integrity widget running instead.
+        long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 10;
+        bool sawOtherInstance = false;
+        while (true)
         {
-            foreach (Process process in Process.GetProcessesByName("WinMemoryCPUTempWidget"))
+            var targets = new HashSet<uint>();
+            try
             {
-                using (process)
+                foreach (Process process in Process.GetProcessesByName("WinMemoryCPUTempWidget"))
                 {
-                    try
+                    using (process)
                     {
-                        if (process.Id != currentPid && process.SessionId == currentSession)
-                            targets.Add((uint)process.Id);
-                    }
-                    catch
-                    {
-                        // The process exited while enumerating.
+                        try
+                        {
+                            if (process.Id != currentPid && process.SessionId == currentSession)
+                                targets.Add((uint)process.Id);
+                        }
+                        catch
+                        {
+                            // The process exited while enumerating.
+                        }
                     }
                 }
             }
-        }
-        catch
-        {
-            return false;
-        }
-        if (targets.Count == 0)
-            return false;
+            catch
+            {
+                return false;
+            }
 
-        NativeMethods.EnumWindows((hWnd, _) =>
-        {
-            NativeMethods.GetWindowThreadProcessId(hWnd, out uint pid);
-            if (targets.Contains(pid) && NativeMethods.IsWindowVisible(hWnd))
-                NativeMethods.PostMessageW(hWnd, NativeMethods.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
-            return true;
-        }, IntPtr.Zero);
+            if (targets.Count > 0)
+            {
+                sawOtherInstance = true;
+                NativeMethods.EnumWindows((hWnd, _) =>
+                {
+                    NativeMethods.GetWindowThreadProcessId(hWnd, out uint pid);
+                    if (targets.Contains(pid) && NativeMethods.IsWindowVisible(hWnd))
+                        NativeMethods.PostMessageW(hWnd, NativeMethods.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                    return true;
+                }, IntPtr.Zero);
+            }
+            else if (!sawOtherInstance)
+            {
+                return false;
+            }
 
-        try
-        {
-            // Waiting on the mutex succeeds (or reports abandonment) once the old owner exits.
-            return mutex.WaitOne(5000);
-        }
-        catch (AbandonedMutexException)
-        {
-            return true;
+            try
+            {
+                // Waiting on the mutex succeeds (or reports abandonment) once the old owner exits.
+                if (mutex.WaitOne(200))
+                    return true;
+            }
+            catch (AbandonedMutexException)
+            {
+                return true;
+            }
+
+            if (Stopwatch.GetTimestamp() >= deadline)
+                return false;
         }
     }
 

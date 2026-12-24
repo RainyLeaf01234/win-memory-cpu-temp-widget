@@ -19,7 +19,7 @@ namespace WinMemoryCPUTempWidget.Sampling;
 /// <see cref="Initialize"/> checks <c>PawnIo.IsInstalled</c> first, refuses to open the Computer when PawnIO
 /// is missing, and keeps the real failure mode in <see cref="LastError"/> and <see cref="GetDiagnostics"/>.
 /// </remarks>
-public sealed class CpuTemperatureSampler : IDisposable
+public class CpuTemperatureSampler : IDisposable
 {
     public const double MinValidCelsius = 10.0;
     public const double MaxValidCelsius = 120.0;
@@ -52,7 +52,7 @@ public sealed class CpuTemperatureSampler : IDisposable
     }
 
     /// <summary>True once the CPU-only Computer is open and at least one CPU hardware was found.</summary>
-    public bool IsInitialized
+    public virtual bool IsInitialized
     {
         get
         {
@@ -79,7 +79,7 @@ public sealed class CpuTemperatureSampler : IDisposable
     /// kept in <see cref="LastError"/>. When PawnIO is not installed the Computer is not opened at all.
     /// Safe to call again after a failed attempt (retries); a no-op once initialized or disposed.
     /// </summary>
-    public void Initialize()
+    public virtual void Initialize()
     {
         lock (_gate)
         {
@@ -179,7 +179,7 @@ public sealed class CpuTemperatureSampler : IDisposable
     }
 
     /// <summary>Returns a valid temperature in [10, 120] °C, or null when unavailable.</summary>
-    public double? ReadTemperatureC()
+    public virtual double? ReadTemperatureC()
     {
         lock (_gate)
         {

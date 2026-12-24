@@ -29,7 +29,7 @@
 
 两种装法，挑一个：
 
-预编译版（不用装 .NET SDK）：去 [Releases](https://github.com/RainyLeaf01234/win-memory-cpu-temp-widget/releases) 下载 `WinMemoryCPUTempWidget-1.0.1-win-x64.zip`，解压后进目录，在**管理员 PowerShell** 里运行：
+预编译版（不用装 .NET SDK）：去 [Releases](https://github.com/RainyLeaf01234/win-memory-cpu-temp-widget/releases) 下载 `WinMemoryCPUTempWidget-1.0.2-win-x64.zip`，解压后进目录，在**管理员 PowerShell** 里运行：
 
     powershell -ExecutionPolicy Bypass -File .\install-prebuilt.ps1
 
@@ -39,7 +39,7 @@
 
     powershell -ExecutionPolicy Bypass -File .\install.ps1
 
-两种装法都会把整个发布目录安装到 `%ProgramFiles%\WinMemoryCPUTempWidget`（目录权限收紧为 SYSTEM 与 Administrators 完全控制、Users 只读执行），注册登录时以最高权限运行的计划任务 `WinMemoryCPUTempWidget`，并立即启动。跑起来以后不用管：每次登录自动开，任务配置了异常退出后每分钟重试、最多 3 次。改了代码重新跑一次 `.\install.ps1` 就行；若已安装的组件正在运行，请先从右键菜单退出，再重新安装。
+两种装法都会把整个发布目录安装到 `%ProgramFiles%\WinMemoryCPUTempWidget`（目录权限收紧为 SYSTEM 与 Administrators 完全控制、Users 只读执行），注册登录时以最高权限运行的计划任务 `WinMemoryCPUTempWidget`，并立即启动。跑起来以后不用管：每次登录自动开；如果紧跟登录的首次启动在会话尚未稳定时就退出了（例如睡眠 / 休眠刚恢复），登录 1 分钟后还有一个补救触发器会再启动一次（组件已在运行时忽略）；任务另外配置了异常退出后每分钟重试、最多 3 次。改了代码重新跑一次 `.\install.ps1` 就行；若已安装的组件正在运行，请先从右键菜单退出，再重新安装。
 
 不想用了：
 
@@ -117,7 +117,7 @@
 - 纯 C# / WinForms（.NET 10）+ GDI+ 自绘，没有 Electron、WebView 或前端运行时。卡片 232×146 逻辑像素（圆角 18），按主屏 DPI 缩放（PerMonitorV2）；每帧画到 32bpp 预乘 ARGB DIB，再经 `UpdateLayeredWindow` 提交，每秒随 1 Hz 采样重绘一次。
 - 内存口径：`kernel32!GlobalMemoryStatusEx` 的物理内存总量与可用量（`ullTotalPhys - ullAvailPhys`），即系统报告的已用物理内存。
 - 显存口径：用 DXGI 枚举适配器，选专用显存（`DedicatedVideoMemory`）最大的非软件适配器作为总量；占用取 PDH 计数器 `\GPU Adapter Memory(*)\Dedicated Usage` 中按该适配器 LUID 匹配的实例，是系统级专用显存占用，不是单进程占用。
-- 温度：LibreHardwareMonitorLib 0.9.6，只启用 CPU 组（不碰主板、控制器、GPU、内存、存储等）。启动时先读注册表卸载项检查 PawnIO 是否安装；只尝试打开已安装的 PawnIO 设备读取 CPU 传感器，不安装或注册驱动。传感器选择：名字含 `Core` 的读数（含 Intel 混合架构的 `P-Core #n` / `E-Core #n`、`CPU Core #n`、派生的 `Core Max` / `Core Average`）中取 10–120°C 内最大值；没有则取 `Package`（优先精确的 `CPU Package`），再没有取其他有效 CPU 温度传感器；排除 `Distance` / `TjMax` 差值传感器。初始化在后台采样线程上完成。
+- 温度：LibreHardwareMonitorLib 0.9.6，只启用 CPU 组（不碰主板、控制器、GPU、内存、存储等）。启动时先读注册表卸载项检查 PawnIO 是否安装；只尝试打开已安装的 PawnIO 设备读取 CPU 传感器，不安装或注册驱动。传感器选择：名字含 `Core` 的读数（含 Intel 混合架构的 `P-Core #n` / `E-Core #n`、`CPU Core #n`、派生的 `Core Max` / `Core Average`）中取 10–120°C 内最大值；没有则取 `Package`（优先精确的 `CPU Package`），再没有取其他有效 CPU 温度传感器；排除 `Distance` / `TjMax` 差值传感器。初始化在后台采样线程上完成；未初始化成功时（例如还没装 PawnIO，或启动时会话繁忙导致首次打开失败）会在采样线程上按 2 秒到 30 秒的退避重试，装好 PawnIO 或环境恢复后无需重启即可显示温度。
 - 毛玻璃：无边框分层窗口（`WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE`），通过 `SetWindowCompositionAttribute`（`ACCENT_ENABLE_BLURBEHIND`）让 DWM 在卡片后面模糊桌面，再叠加半透明着色、顶部高光和细边框。白色模式关闭模糊并改画不透明纯白圆角底（黑字，进度条颜色不变），3 秒后切回；锁屏 / 睡眠时立刻切回。
 - 点击 / 拖动：窗口不激活（`WM_MOUSEACTIVATE` 返回 `MA_NOACTIVATE`），没有任务栏按钮，不出现在 Alt+Tab。只认单击的第一下（`Clicks == 1`），右键和双击后几下忽略；按下后移动超过 4 逻辑像素算拖动，松手不触发切白，拖动范围限制在主屏工作区内。
 - 层级：默认通过 `HWND_BOTTOM` 与 `WM_WINDOWPOSCHANGING` 保持在其他普通窗口之下、壁纸之上；右键勾选「始终置顶」改成 `HWND_TOPMOST`，取消后回到置底。右键菜单打开期间用低级鼠标钩子，让非激活窗口上的菜单也能被外部点击关闭并吞掉那次点击。

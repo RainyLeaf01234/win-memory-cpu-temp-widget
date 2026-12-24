@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using WinMemoryCPUTempWidget.Metrics;
+using WinMemoryCPUTempWidget.Sampling;
 using Xunit;
 
 namespace WinMemoryCPUTempWidget.Tests;
@@ -78,5 +79,49 @@ public class MetricsEngineTests
         }
         Assert.Empty(cleared);
         Assert.Single(fresh);
+    }
+
+    private sealed class FlakyTemperatureSampler : CpuTemperatureSampler
+    {
+        private int _initializeCalls;
+        private volatile bool _ready;
+
+        public override bool IsInitialized => _ready;
+
+        public override void Initialize()
+        {
+            // First attempt fails (for example PawnIO was not installed yet); the next one succeeds.
+            if (Interlocked.Increment(ref _initializeCalls) >= 2)
+                _ready = true;
+        }
+
+        public override double? ReadTemperatureC() => _ready ? 50.0 : null;
+    }
+
+    [Fact]
+    public void TemperatureInit_IsRetried_UntilItSucceeds()
+    {
+        var temperature = new FlakyTemperatureSampler();
+        var gate = new object();
+        double? latest = null;
+
+        using var engine = new MetricsEngine(temperature);
+        engine.Updated += snapshot =>
+        {
+            if (snapshot.Length > 0)
+            {
+                lock (gate)
+                    latest = snapshot[^1].TemperatureC;
+            }
+        };
+        engine.Start();
+
+        Assert.True(
+            WaitUntil(() =>
+            {
+                lock (gate)
+                    return latest is 50.0;
+            }, 10000),
+            "expected the temperature to appear after Initialize() was retried");
     }
 }

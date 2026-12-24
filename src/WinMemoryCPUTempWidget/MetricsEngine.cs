@@ -12,10 +12,12 @@ namespace WinMemoryCPUTempWidget;
 public sealed class MetricsEngine : IDisposable
 {
     private static readonly long IntervalTicks = Stopwatch.Frequency;
+    private static readonly long TemperatureRetryInitialTicks = Stopwatch.Frequency * 2;
+    private static readonly long TemperatureRetryMaxTicks = Stopwatch.Frequency * 30;
 
     private readonly MetricsStore _store = new();
     private readonly VramSampler _vram = new();
-    private readonly CpuTemperatureSampler _temperature = new();
+    private readonly CpuTemperatureSampler _temperature;
     private readonly AutoResetEvent _wake = new(false);
     private readonly object _gate = new();
 
@@ -24,6 +26,15 @@ public sealed class MetricsEngine : IDisposable
     private volatile bool _stop;
     private long _generation;
     private bool _disposed;
+
+    public MetricsEngine() : this(new CpuTemperatureSampler())
+    {
+    }
+
+    internal MetricsEngine(CpuTemperatureSampler temperature)
+    {
+        _temperature = temperature;
+    }
 
     /// <summary>Raised from the sampling thread with the full history, oldest to newest.</summary>
     public event Action<MetricsSample[]>? Updated;
@@ -88,16 +99,11 @@ public sealed class MetricsEngine : IDisposable
         // First sample is fast (RAM/VRAM only) so the card appears populated without waiting for
         // the temperature backend; then initialize temperature and sample again.
         TrySample();
-        try
-        {
-            _temperature.Initialize();
-        }
-        catch
-        {
-            // CpuTemperatureSampler never throws, but keep the worker alive regardless.
-        }
+        TryInitializeTemperature();
 
         long nextTick = Stopwatch.GetTimestamp();
+        long temperatureRetryDelay = TemperatureRetryInitialTicks;
+        long nextTemperatureInit = nextTick + temperatureRetryDelay;
         while (!_stop)
         {
             if (!_running)
@@ -116,11 +122,33 @@ public sealed class MetricsEngine : IDisposable
                 continue;
             }
 
+            // Temperature is optional and may become available later (PawnIO installed while the
+            // widget is already running, or the first open failed at a busy logon), so keep
+            // retrying initialization with a capped back-off until it succeeds.
+            if (!_temperature.IsInitialized && now >= nextTemperatureInit)
+            {
+                TryInitializeTemperature();
+                temperatureRetryDelay = Math.Min(temperatureRetryDelay * 2, TemperatureRetryMaxTicks);
+                nextTemperatureInit = Stopwatch.GetTimestamp() + temperatureRetryDelay;
+            }
+
             TrySample();
             nextTick += IntervalTicks;
             now = Stopwatch.GetTimestamp();
             if (nextTick <= now)
                 nextTick = now + IntervalTicks;
+        }
+    }
+
+    private void TryInitializeTemperature()
+    {
+        try
+        {
+            _temperature.Initialize();
+        }
+        catch
+        {
+            // CpuTemperatureSampler never throws, but keep the worker alive regardless.
         }
     }
 
@@ -158,7 +186,7 @@ public sealed class MetricsEngine : IDisposable
         lock (_gate)
         {
             // A sample that was in flight across Pause/Resume belongs to the old history; drop it.
-            if (_stop || generation != _generation)
+            if (_stop || !_running || generation != _generation)
                 return;
             _store.Append(sample);
             RaiseUpdated(_store.Snapshot());

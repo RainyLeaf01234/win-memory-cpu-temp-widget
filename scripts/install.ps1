@@ -71,7 +71,13 @@ Set-InstallAcl
 
 $userId = $identity.Name
 $action = New-ScheduledTaskAction -Execute $installExe -WorkingDirectory $installDir
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User $userId
+$logonTrigger = New-ScheduledTaskTrigger -AtLogOn -User $userId
+# Delayed backup logon trigger: RestartOnFailure does not retry a program that exits with an
+# error code, so if the immediate logon launch dies while the session is still settling (for
+# example right after resuming from sleep or hibernation), this second trigger starts the
+# widget one minute later. IgnoreNew skips it while the widget is already running.
+$retryTrigger = New-ScheduledTaskTrigger -AtLogOn -User $userId
+$retryTrigger.Delay = 'PT1M'
 $runAs = New-ScheduledTaskPrincipal -UserId $userId -LogonType Interactive -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
@@ -82,7 +88,7 @@ $settings = New-ScheduledTaskSettingsSet `
     -RestartInterval (New-TimeSpan -Minutes 1)
 $task = New-ScheduledTask `
     -Action $action `
-    -Trigger $trigger `
+    -Trigger @($logonTrigger, $retryTrigger) `
     -Principal $runAs `
     -Settings $settings `
     -Description 'WinMemoryCPUTempWidget: memory / VRAM / CPU temperature widget'
@@ -90,7 +96,7 @@ $task = New-ScheduledTask `
 Write-Host "Installed to $installDir (writable only by Administrators and SYSTEM)."
 Write-Host "Registering the logon task for $userId (the elevated account running this script)."
 Register-ScheduledTask -TaskName $TaskName -InputObject $task -Force | Out-Null
-Write-Host "Registered logon task '$TaskName' -> $installExe"
+Write-Host "Registered logon task '$TaskName' -> $installExe (plus a one-minute delayed retry trigger)"
 
 if ($StartNow) {
     Start-ScheduledTask -TaskName $TaskName
